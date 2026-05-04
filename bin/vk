@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# vk — CLI wrapper sobre la API REST de Vikunja v2.3 (HUD-520, ADR-009).
+set -euo pipefail
+
+# Resolve $VK_HOME (repo root) tolerating symlinks.
+VK_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+if [ -L "${BASH_SOURCE[0]}" ]; then
+  VK_BIN_DIR="$(cd "$(dirname "$(readlink "${BASH_SOURCE[0]}")")" && pwd -P)"
+fi
+VK_HOME="$(cd "$VK_BIN_DIR/.." && pwd -P)"
+
+# shellcheck source=../lib/vk-config.sh
+source "$VK_HOME/lib/vk-config.sh"
+# shellcheck source=../lib/vk-http.sh
+source "$VK_HOME/lib/vk-http.sh"
+# shellcheck source=../lib/vk-json.sh
+source "$VK_HOME/lib/vk-json.sh"
+# shellcheck source=../lib/vk-resolve.sh
+source "$VK_HOME/lib/vk-resolve.sh"
+# shellcheck source=../lib/vk-auth.sh
+source "$VK_HOME/lib/vk-auth.sh"
+# shellcheck source=../lib/vk-task.sh
+source "$VK_HOME/lib/vk-task.sh"
+# shellcheck source=../lib/vk-label.sh
+source "$VK_HOME/lib/vk-label.sh"
+# shellcheck source=../lib/vk-project.sh
+source "$VK_HOME/lib/vk-project.sh"
+
+_vk_usage() {
+  cat <<EOF
+vk ${VK_VERSION} — Vikunja CLI
+
+Usage: vk <command> [args]
+
+Commands:
+  auth     login | status
+  task     get | list | create | move | comment | done | undone
+  label    list | create
+  project  list | get
+
+  --version, -V        print version
+  --help,    -h        this message
+
+See 'vk <command> --help' for command-specific usage.
+
+Tracker: ${VK_BASE_URL}
+EOF
+}
+
+case "${1:-}" in
+  auth)    shift; _vk_auth "$@" ;;
+  task)    shift; _vk_task "$@" ;;
+  label)   shift; _vk_label "$@" ;;
+  project) shift; _vk_project "$@" ;;
+  -V|--version) echo "vk ${VK_VERSION}" ;;
+  -h|--help|"") _vk_usage ;;
+  *) echo "vk: unknown command '$1'" >&2; _vk_usage >&2; exit 2 ;;
+esac
