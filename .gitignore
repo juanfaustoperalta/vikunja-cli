@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+*.log
+.env
+.env.local
+# vk does not write here, but contributors may symlink test creds:
+test/.token
