@@ -40,9 +40,11 @@ _first_hud_in_test_project() {
   echo "$output" | jq -e --arg p "[$hud]" '.title | startswith($p)' >/dev/null
 }
 
-@test "vk task create + comment + done end-to-end (scratch task)" {
-  local title="[VK-TEST] $(date +%s) ephemeral"
-  # Create
+@test "vk task create + comment + done end-to-end (scratch task with HUD prefix)" {
+  # Use HUD-VKTEST<pid> prefix so _vk_resolve_hud (uses ?s=substring) finds
+  # the task regardless of pagination — agents-hub has 400+ tasks.
+  local hud="HUD-VKTEST$$"
+  local title="[$hud] vk e2e bats"
   run "$VK_BIN" task create --project "$VK_TEST_PROJECT" --title "$title" --description "bats e2e"
   [ "$status" -eq 0 ]
   local task_id
@@ -50,24 +52,33 @@ _first_hud_in_test_project() {
   [ -n "$task_id" ]
   [ "$task_id" != "null" ]
 
-  # Build a synthetic HUD-XX prefix that points to this task: we'll resolve
-  # by re-fetching via /tasks/{id} directly, since title doesn't match
-  # [HUD-NN] prefix used by _vk_resolve_hud.
-  # For comment/done we patch the title to include a fake HUD prefix so the
-  # resolver finds it.
-  local hud="HUD-VKTEST$$"
-  run "$VK_BIN" task list --project "$VK_TEST_PROJECT"
+  # vk task get <hud> resolves via ?s=[HUD-...] — pagination-safe.
+  run "$VK_BIN" task get "$hud" --project "$VK_TEST_PROJECT"
   [ "$status" -eq 0 ]
+  echo "$output" | jq -e --argjson id "$task_id" '.id == $id' >/dev/null
 
-  # Use jq to confirm the task exists.
-  echo "$output" | jq -e --argjson id "$task_id" '[.[] | select(.id == $id)] | length == 1' >/dev/null
+  # Comment via wrapper — JWT auth path (the API token regression we just fixed).
+  run "$VK_BIN" task comment "$hud" "bats e2e comment" --project "$VK_TEST_PROJECT"
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.id != null and .id != 0' >/dev/null
 
-  # Mark done via direct safe_update (skip move via bucket — that's a
-  # separate test, kept minimal in CI to avoid bucket-id drift).
-  source "${BATS_TEST_DIRNAME}/../lib/vk-config.sh"
-  source "${BATS_TEST_DIRNAME}/../lib/vk-http.sh"
-  source "${BATS_TEST_DIRNAME}/../lib/vk-json.sh"
-  run _vk_safe_update_task "$task_id" '. + {done: true}'
+  # Done toggle via wrapper.
+  run "$VK_BIN" task done "$hud" --project "$VK_TEST_PROJECT"
   [ "$status" -eq 0 ]
   echo "$output" | jq -e '.done == true' >/dev/null
+
+  # Cleanup: DELETE /tasks/{id} via direct curl (we don't expose a delete
+  # subcommand on purpose — too easy to misuse).
+  source "${BATS_TEST_DIRNAME}/../lib/vk-config.sh"
+  local token
+  if [ -n "${VK_TOKEN:-}" ]; then
+    token="$VK_TOKEN"
+  else
+    token="$(cat "${VK_TOKEN_FILE:-$HOME/.config/vk/token}")"
+  fi
+  curl -s -o /dev/null \
+    -H "Authorization: Bearer $token" \
+    -H "User-Agent: $VK_USER_AGENT" \
+    -X DELETE \
+    "${VK_BASE_URL}/tasks/${task_id}"
 }

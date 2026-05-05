@@ -28,16 +28,24 @@ En el ecosistema agent-hub, `bin/upgrade-hub` mantiene `installed/vikunja-cli/` 
 
 ## Auth
 
-`vk auth login` corre login interactivo (username + password Vikunja), genera un API token persistente con scope `tasks/projects/labels (create,read_one,read_all,update,delete)` y lo guarda en `~/.config/vk/token` (chmod 600). Sin password en disk. Si el token se revoca, volvé a correr `vk auth login`.
+`vk auth login` hace login interactivo (username + password Vikunja) contra `POST /api/v1/login`, guarda el JWT (3-day TTL) en `~/.config/vk/token` (chmod 600), y persiste las credenciales para auto-relogin cuando el JWT expira:
+
+- **macOS** — Apple Keychain via `security` CLI (item `vk-cli`, account = username). Storage cifrado.
+- **Linux/otro** — `~/.config/vk/credentials` (chmod 600, plain text). El comando avisa por stderr al guardar.
+
+> Vikunja v2.3 soporta API tokens persistentes (`PUT /api/v1/tokens`), pero su scope upstream es limitado: comments, label/assignee bulk y bucket-move bouncean 401. JWT da full perms y el auto-relogin oculta la TTL al user. Ver `docs/adr/001-vk-auth-jwt.md` (HOTFIX 2026-05-05).
 
 ```bash
 vk auth login
 # Vikunja username: claudio
 # Password: ••••••••
-# ✓ Token guardado en ~/.config/vk/token
+# ✓ JWT guardado en ~/.config/vk/token (chmod 600)
+# ✓ Credentials → keychain (re-login auto en 401)
 ```
 
-`vk auth status` muestra si hay token cargado.
+`vk auth status` muestra si hay JWT cargado y si las credenciales están almacenadas. `vk auth logout` borra ambos.
+
+Cuando una llamada a la API responde 401 (JWT expirado), `_vk_curl` carga las credenciales almacenadas, pega POST /login automáticamente, persiste el JWT nuevo y reintenta el call original UNA vez. Si no hay credenciales o el relogin falla, error claro: "corré 'vk auth login'".
 
 ## Subcomandos
 
