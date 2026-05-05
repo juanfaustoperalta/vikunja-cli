@@ -2,7 +2,7 @@
 # Constants + mappings hardcoded from ADR-009. If Vikunja recreates IDs
 # (re-import / backup restore), regenerate this table and bump minor.
 
-VK_VERSION="0.1.0"
+VK_VERSION="0.2.0"
 VK_BASE_URL="${VK_BASE_URL:-https://tracker.agents-hub.app/api/v1}"
 VK_USER_AGENT="vk/${VK_VERSION}"
 

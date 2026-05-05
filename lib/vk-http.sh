@@ -41,6 +41,7 @@ _vk_curl() {
   local max_retries=3
   local base_delay=1
   local response status
+  local relogin_attempted=0
 
   while :; do
     response="$(mktemp)"
@@ -63,10 +64,23 @@ _vk_curl() {
         return 0
         ;;
       401)
-        cat "$response" >&2
         rm -f "$response"
-        echo "" >&2
-        echo "vk: 401 unauthorized — token revocado o expirado. Corré 'vk auth login'." >&2
+        # JWT expired / revoked. Try re-login via stored credentials once.
+        # If we have no stored credentials, or the relogin itself fails, give
+        # up and ask the user to re-login manually.
+        if [ "$relogin_attempted" -eq 0 ] && [[ "$path" != "/login" ]] && \
+           declare -F _vk_relogin_from_stored_creds >/dev/null; then
+          if _vk_relogin_from_stored_creds 2>/dev/null; then
+            echo "vk: JWT expirado, re-login automático OK — reintentando..." >&2
+            relogin_attempted=1
+            # Refresh in-memory token used by this call.
+            local new_token
+            new_token="$(_vk_token)" || return 1
+            auth_header=(-H "Authorization: Bearer ${new_token}")
+            continue
+          fi
+        fi
+        echo "vk: 401 unauthorized — sesión expirada o credenciales no almacenadas. Corré 'vk auth login'." >&2
         return 2
         ;;
       429)

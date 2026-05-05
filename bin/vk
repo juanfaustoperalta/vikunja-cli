@@ -33,7 +33,7 @@ vk ${VK_VERSION} — Vikunja CLI
 Usage: vk <command> [args]
 
 Commands:
-  auth     login | status
+  auth     login | status | logout
   task     get | list | create | move | comment | done | undone
   label    list | create
   project  list | get
