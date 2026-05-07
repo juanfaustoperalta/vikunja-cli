@@ -12,7 +12,7 @@ load _helpers
 @test "vk --version imprime version" {
   run "$VK_BIN" --version
   [ "$status" -eq 0 ]
-  [[ "$output" == *"0.2.0"* ]]
+  [[ "$output" == *"0.3.0"* ]]
 }
 
 @test "vk auth status reporta estado del token" {

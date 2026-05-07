@@ -2,6 +2,18 @@
 
 All notable changes to `vikunja-cli` are documented in this file. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## [0.3.0] — 2026-05-07
+
+### Added
+
+- **Auto-emitted YAML metrics comment on `vk task done` (HUD-516).** The first time a task flips to `done=true`, `vk task done` appends a structured `metrics:` comment with `lead_time_h` (created → done_at, one decimal), `bucket_changes` (count of in-progress / review markers across comments), `dispatched_by` (`task.created_by.username`), `completed_by` (first assignee, `null` if none), `model_used` (read from `installed/agents/<completed_by>/manifest.yaml::model`, `null` if no manifest matches), and `loc_changed` (additions+deletions of the last GitHub PR URL referenced in the comments via `gh api`, `null` if no PR or `gh` unavailable). Idempotent: a second `vk task done` no-ops because the helper detects the prior comment by its lead line. Each sub-helper fails open — partial data still produces a valid YAML with `null` for unresolved fields.
+- `lib/vk-metrics.sh` exposes the helpers (`_vk_metrics_lead_time_h`, `_vk_metrics_bucket_changes`, `_vk_metrics_dispatched_by`, `_vk_metrics_completed_by`, `_vk_metrics_model_for_username`, `_vk_metrics_pr_url`, `_vk_metrics_pr_loc`, `_vk_metrics_already_emitted`, `_vk_metrics_build_yaml`) so they can be unit-tested independently of the live HTTP path.
+- 19 tests in `test/metrics.bats` cover every pure helper.
+
+### Notes
+
+- Bump **0.3.0** (minor): additive feature, no schema or behavior change to the existing commands. Tag base `v0.2.0`.
+
 ## [0.2.0] — 2026-05-05 (HOTFIX)
 
 ### Changed

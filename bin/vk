@@ -21,6 +21,8 @@ source "$VK_HOME/lib/vk-resolve.sh"
 source "$VK_HOME/lib/vk-auth.sh"
 # shellcheck source=../lib/vk-task.sh
 source "$VK_HOME/lib/vk-task.sh"
+# shellcheck source=../lib/vk-metrics.sh
+source "$VK_HOME/lib/vk-metrics.sh"
 # shellcheck source=../lib/vk-label.sh
 source "$VK_HOME/lib/vk-label.sh"
 # shellcheck source=../lib/vk-project.sh
