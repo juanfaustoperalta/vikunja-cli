@@ -239,6 +239,13 @@ _vk_task_done_toggle() {
   task_id="$(_vk_resolve_hud "$hud" "$pid")" || return 1
 
   _vk_safe_update_task "$task_id" ". + {done: $desired}"
+
+  # HUD-516: emit a structured metrics comment the first time a task flips
+  # to done=true. The helper is idempotent and fails open — never blocks
+  # the done toggle.
+  if [ "$desired" = "true" ] && command -v _vk_metrics_emit_for_task >/dev/null 2>&1; then
+    _vk_metrics_emit_for_task "$task_id" || true
+  fi
 }
 
 _vk_task() {
